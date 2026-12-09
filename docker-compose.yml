@@ -1,0 +1,42 @@
+services:
+  # 1. MongoDB Database Service
+  db:
+    image: mongo:latest
+    container_name: mongodb_container
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # 2. Node.js Backend Service
+  backend:
+    build: ./backend
+    container_name: backend_container
+    restart: always
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - MONGO_URI=mongodb://db:27017/technohandapp
+      - JWT_SECRET=supersecretjwtsecretkey12345
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    volumes:
+      - backend_uploads:/usr/src/app/uploads
+    depends_on:
+      - db
+
+  # 3. Flutter Web Frontend Service
+  frontend:
+    build: ./techno_cart
+    container_name: frontend_container
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+# Persistent volumes for MongoDB database files and user uploads
+volumes:
+  mongo_data:
+  backend_uploads:

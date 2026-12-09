@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Technohands">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Technohands</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- html2pdf.js for PDF generation & sharing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    // Generate PDF blob from HTML string and share/download
+    async function generateAndSharePdf(title, htmlContent, mode, backendUrl) {
+      // Pre-open popup synchronously to prevent browser popup blockers after async fetch
+      var popup = null;
+      if (mode === 'whatsapp') {
+        try {
+          popup = window.open('about:blank', '_blank');
+        } catch(e) {}
+      }
+
+      try {
+        var response = await fetch(backendUrl + '/api/generate-pdf', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            html: htmlContent,
+            filename: title + '.pdf'
+          })
+        });
+
+        if (!response.ok) {
+          if (popup) popup.close();
+          var errText = await response.text();
+          throw new Error('Backend failed (' + response.status + '): ' + errText);
+        }
+
+        var data = await response.json();
+        if (data && data.url) {
+          if (mode === 'whatsapp') {
+            var text = encodeURIComponent("Here is your document: " + title + "\n\nDownload PDF: " + data.url);
+            var waUrl = 'https://wa.me/?text=' + text;
+            if (popup && !popup.closed) {
+              popup.location.href = waUrl;
+            } else {
+              window.open(waUrl, '_blank');
+            }
+            return 'shared';
+          } else if (mode === 'email') {
+            var subject = encodeURIComponent(title);
+            var body = encodeURIComponent("Please find the document below:\n\n" + data.url);
+            window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
+            return 'shared';
+          } else if (mode === 'download') {
+            var a = document.createElement('a');
+            a.href = data.url;
+            a.target = '_blank';
+            a.download = title + '.pdf';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            return 'downloaded';
+          }
+        } else {
+          if (popup) popup.close();
+          return 'error';
+        }
+      } catch (e) {
+        if (popup) popup.close();
+        console.error('PDF share error detail:', e && e.message ? e.message : e);
+        return 'error';
+      }
+    }
+  </script>
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
